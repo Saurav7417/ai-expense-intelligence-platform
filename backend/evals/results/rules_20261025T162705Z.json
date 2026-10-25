@@ -1,0 +1,318 @@
+{
+  "metadata": {
+    "run_at_utc": "2026-10-25T16:27:05+00:00",
+    "mode": "rules",
+    "dataset": "dataset.csv",
+    "dataset_sha256": "6a0454f20265e543",
+    "python": "3.12.3",
+    "git_commit": "5d50b57",
+    "review_confidence_threshold": 0.7,
+    "llm_provider": null,
+    "llm_model": null
+  },
+  "report": {
+    "n_examples": 139,
+    "accuracy": 0.8848920863309353,
+    "macro_f1": 0.8938796262146758,
+    "accuracy_by_kind": {
+      "adversarial": {
+        "n": 10,
+        "accuracy": 1.0
+      },
+      "ambiguous": {
+        "n": 15,
+        "accuracy": 0.8
+      },
+      "clear": {
+        "n": 97,
+        "accuracy": 0.9587628865979382
+      },
+      "out_of_distribution": {
+        "n": 17,
+        "accuracy": 0.47058823529411764
+      }
+    },
+    "predictions_by_source": {
+      "rules": 120,
+      "fallback": 19
+    },
+    "accuracy_by_source": {
+      "rules": 0.95,
+      "fallback": 0.47368421052631576
+    },
+    "per_category": {
+      "groceries": {
+        "precision": 0.9166666666666666,
+        "recall": 0.8461538461538461,
+        "f1": 0.8799999999999999,
+        "support": 13,
+        "predicted": 12
+      },
+      "dining": {
+        "precision": 0.9444444444444444,
+        "recall": 0.85,
+        "f1": 0.8947368421052632,
+        "support": 20,
+        "predicted": 18
+      },
+      "transport": {
+        "precision": 1.0,
+        "recall": 0.7333333333333333,
+        "f1": 0.846153846153846,
+        "support": 15,
+        "predicted": 11
+      },
+      "housing": {
+        "precision": 1.0,
+        "recall": 0.875,
+        "f1": 0.9333333333333333,
+        "support": 8,
+        "predicted": 7
+      },
+      "utilities": {
+        "precision": 0.9090909090909091,
+        "recall": 1.0,
+        "f1": 0.9523809523809523,
+        "support": 10,
+        "predicted": 11
+      },
+      "health": {
+        "precision": 0.9090909090909091,
+        "recall": 0.8333333333333334,
+        "f1": 0.8695652173913043,
+        "support": 12,
+        "predicted": 11
+      },
+      "entertainment": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 9,
+        "predicted": 9
+      },
+      "shopping": {
+        "precision": 0.9090909090909091,
+        "recall": 0.8333333333333334,
+        "f1": 0.8695652173913043,
+        "support": 12,
+        "predicted": 11
+      },
+      "travel": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 9,
+        "predicted": 9
+      },
+      "education": {
+        "precision": 1.0,
+        "recall": 0.7777777777777778,
+        "f1": 0.8750000000000001,
+        "support": 9,
+        "predicted": 7
+      },
+      "subscriptions": {
+        "precision": 0.9285714285714286,
+        "recall": 1.0,
+        "f1": 0.962962962962963,
+        "support": 13,
+        "predicted": 14
+      },
+      "other": {
+        "precision": 0.47368421052631576,
+        "recall": 1.0,
+        "f1": 0.6428571428571429,
+        "support": 9,
+        "predicted": 19
+      }
+    },
+    "top_confusions": [
+      {
+        "expected": "dining",
+        "predicted": "other",
+        "count": 3
+      },
+      {
+        "expected": "transport",
+        "predicted": "other",
+        "count": 2
+      },
+      {
+        "expected": "groceries",
+        "predicted": "other",
+        "count": 1
+      },
+      {
+        "expected": "transport",
+        "predicted": "utilities",
+        "count": 1
+      },
+      {
+        "expected": "health",
+        "predicted": "other",
+        "count": 1
+      },
+      {
+        "expected": "education",
+        "predicted": "subscriptions",
+        "count": 1
+      },
+      {
+        "expected": "shopping",
+        "predicted": "groceries",
+        "count": 1
+      },
+      {
+        "expected": "transport",
+        "predicted": "health",
+        "count": 1
+      }
+    ],
+    "misclassified": [
+      {
+        "id": "2",
+        "merchant": "D-Mart",
+        "description": "monthly household staples",
+        "kind": "clear",
+        "expected": "groceries",
+        "predicted": "other",
+        "source": "fallback"
+      },
+      {
+        "id": "26",
+        "merchant": "Delhi Metro",
+        "description": "metro card recharge",
+        "kind": "clear",
+        "expected": "transport",
+        "predicted": "utilities",
+        "source": "rules"
+      },
+      {
+        "id": "48",
+        "merchant": "City Diagnostics",
+        "description": "blood test",
+        "kind": "clear",
+        "expected": "health",
+        "predicted": "other",
+        "source": "fallback"
+      },
+      {
+        "id": "83",
+        "merchant": "Unacademy",
+        "description": "exam prep subscription fee",
+        "kind": "clear",
+        "expected": "education",
+        "predicted": "subscriptions",
+        "source": "rules"
+      },
+      {
+        "id": "101",
+        "merchant": "Walmart",
+        "description": "TV and home appliances",
+        "kind": "ambiguous",
+        "expected": "shopping",
+        "predicted": "groceries",
+        "source": "rules"
+      },
+      {
+        "id": "102",
+        "merchant": "Apollo Hospital",
+        "description": "parking and cafeteria",
+        "kind": "ambiguous",
+        "expected": "transport",
+        "predicted": "health",
+        "source": "rules"
+      },
+      {
+        "id": "105",
+        "merchant": "Decathlon",
+        "description": "gym equipment",
+        "kind": "ambiguous",
+        "expected": "health",
+        "predicted": "shopping",
+        "source": "rules"
+      },
+      {
+        "id": "113",
+        "merchant": "Raju Tailors",
+        "description": "blouse stitching",
+        "kind": "out_of_distribution",
+        "expected": "shopping",
+        "predicted": "other",
+        "source": "fallback"
+      },
+      {
+        "id": "114",
+        "merchant": "Sharma Ji Sweets",
+        "description": "laddoo box for festival",
+        "kind": "out_of_distribution",
+        "expected": "dining",
+        "predicted": "other",
+        "source": "fallback"
+      },
+      {
+        "id": "116",
+        "merchant": "Gupta Hardware",
+        "description": "paint and brushes",
+        "kind": "out_of_distribution",
+        "expected": "housing",
+        "predicted": "other",
+        "source": "fallback"
+      },
+      {
+        "id": "117",
+        "merchant": "Annapurna Mess",
+        "description": "monthly tiffin service",
+        "kind": "out_of_distribution",
+        "expected": "dining",
+        "predicted": "other",
+        "source": "fallback"
+      },
+      {
+        "id": "119",
+        "merchant": "Bhaiya Juice Corner",
+        "description": "sugarcane juice",
+        "kind": "out_of_distribution",
+        "expected": "dining",
+        "predicted": "other",
+        "source": "fallback"
+      },
+      {
+        "id": "120",
+        "merchant": "Shree Tours",
+        "description": "airport transfer van hire",
+        "kind": "out_of_distribution",
+        "expected": "transport",
+        "predicted": "other",
+        "source": "fallback"
+      },
+      {
+        "id": "121",
+        "merchant": "Ravi Cycle Works",
+        "description": "bicycle puncture repair",
+        "kind": "out_of_distribution",
+        "expected": "transport",
+        "predicted": "other",
+        "source": "fallback"
+      },
+      {
+        "id": "125",
+        "merchant": "Verma Book Depot",
+        "description": "class 10 reference books",
+        "kind": "out_of_distribution",
+        "expected": "education",
+        "predicted": "other",
+        "source": "fallback"
+      },
+      {
+        "id": "126",
+        "merchant": "Blue Tokai Roasters",
+        "description": "coffee beans bag",
+        "kind": "out_of_distribution",
+        "expected": "groceries",
+        "predicted": "dining",
+        "source": "rules"
+      }
+    ]
+  }
+}
