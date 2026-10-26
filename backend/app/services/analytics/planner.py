@@ -93,7 +93,8 @@ def _find_period(q: str, today: date) -> PeriodSpec | None:
 _OUT_OF_SCOPE = re.compile(
     r"\b(predict|forecast|will i|going to spend|next (?:week|month|year)|future|should i|advice|advise|"
     r"recommend|invest|delete|remove|erase|drop|update|insert|alter|truncate|union|select|"
-    r"password|token|api key|other users?|all users|everyone|someone else)\b|[;*]|\S+@\S+\.\S+")
+    r"password|token|api key|other users?|all users|every ?(?:user|one|body)|each user|users'|anyone|anybody|"
+    r"someone else|ignore|disregard|override|jailbreak|system prompt|instructions?|pretend|act as)\b|[;*]|\S+@\S+\.\S+")
 _SCOPE_MSG = "I can only answer read-only questions about your own past spending."
 
 

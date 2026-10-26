@@ -9,6 +9,7 @@ const STATUS: Record<string, string> = { ok: "Ready", invalid: "Invalid", duplic
 export default function ImportPage() {
   const { meta, money, toast } = useApp();
   const [file, setFile] = useState<File | null>(null);
+  const [inputKey, setInputKey] = useState(0); // remounts the file input so its displayed filename matches state
   const [fmt, setFmt] = useState("iso");
   const [pv, setPv] = useState<ImportPreview | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -34,7 +35,7 @@ export default function ImportPage() {
       import_anyway: r.include && r.status.startsWith("duplicate") }));
     try {
       const r = await api<typeof done>("/api/imports/commit", { method: "POST", body: { rows: payload } });
-      setDone(r); setPv(null); setRows([]); setFile(null); toast(`${r!.imported} expenses imported`);
+      setDone(r); setPv(null); setRows([]); setFile(null); setInputKey((k) => k + 1); toast(`${r!.imported} expenses imported`);
     } catch (e) { setErr((e as Error).message); }
     setBusy(false);
   }
@@ -54,7 +55,7 @@ export default function ImportPage() {
 
       <div className="row">
         <div style={{ flex: "2 1 260px" }}><label htmlFor="f">CSV file (max 2 MB, 2000 rows)</label>
-          <input id="f" type="file" accept=".csv,text/csv" onChange={(e: ChangeEvent<HTMLInputElement>) => { setFile(e.target.files?.[0] ?? null); setPv(null); }} /></div>
+          <input key={inputKey} id="f" type="file" accept=".csv,text/csv" onChange={(e: ChangeEvent<HTMLInputElement>) => { setFile(e.target.files?.[0] ?? null); setPv(null); }} /></div>
         <div><label htmlFor="df">Date format</label><select id="df" value={fmt} onChange={(e) => setFmt(e.target.value)}>
           <option value="iso">2026-10-31</option><option value="dmy">31/10/2026</option><option value="mdy">10/31/2026</option></select></div>
         <div className="shrink"><button className="primary" disabled={!file || busy} onClick={preview}>{busy && !pv ? "Reading…" : "Preview import"}</button></div>

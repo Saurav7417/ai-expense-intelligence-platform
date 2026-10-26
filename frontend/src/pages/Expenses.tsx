@@ -93,19 +93,29 @@ export default function Expenses() {
 }
 
 function ExpenseForm({ editing, onClose, onSaved }: { editing: Expense | "new" | null; onClose: () => void; onSaved: () => void }) {
+  const isNew = editing === "new";
+  return (
+    <Modal open={!!editing} onClose={onClose} title={isNew ? "Add expense" : "Edit expense"}>
+      {/* Modal mounts its children only while open, so FormBody's initial state is computed synchronously
+          on every open: there is no window in which typed input can be overwritten by a late reset. */}
+      {editing && <FormBody editing={editing} onClose={onClose} onSaved={onSaved} />}
+    </Modal>
+  );
+}
+
+function initialForm(editing: Expense | "new"): Form {
+  if (editing === "new") return blank();
+  return { date: editing.date, amount: String(editing.amount), merchant: editing.merchant,
+    description: editing.description, payment_method: editing.payment_method, category: editing.category.slug };
+}
+
+function FormBody({ editing, onClose, onSaved }: { editing: Expense | "new"; onClose: () => void; onSaved: () => void }) {
   const { meta, toast } = useApp();
   const isNew = editing === "new";
-  const [form, setForm] = useState<Form>(blank());
+  const [form, setForm] = useState<Form>(() => initialForm(editing));
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState<{ category: string; source: string; confidence: number | null } | null>(null);
-
-  useEffect(() => {
-    setErr(""); setHint(null);
-    if (editing && editing !== "new") setForm({ date: editing.date, amount: String(editing.amount), merchant: editing.merchant,
-      description: editing.description, payment_method: editing.payment_method, category: editing.category.slug });
-    else setForm(blank());
-  }, [editing]);
-  const up = (k: keyof Form, v: string) => setForm({ ...form, [k]: v });
+  const up = (k: keyof Form, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   async function suggest() {
     if (!form.merchant.trim()) { setErr("Enter a merchant first."); return; }
@@ -120,7 +130,10 @@ function ExpenseForm({ editing, onClose, onSaved }: { editing: Expense | "new" |
     e.preventDefault(); setBusy(true); setErr("");
     const body: Record<string, unknown> = { date: form.date, amount: form.amount, merchant: form.merchant,
       description: form.description, payment_method: form.payment_method };
-    if (form.category) body.category = form.category;
+    // Only send a category when the user actually chose one. Re-sending an unchanged category on an edit
+    // would turn an AI suggestion into "set by you" just because the amount was fixed.
+    const categoryChanged = isNew ? !!form.category : form.category !== (editing as Expense).category.slug;
+    if (categoryChanged) body.category = form.category;
     try {
       if (isNew) await api("/api/expenses", { method: "POST", body });
       else await api(`/api/expenses/${(editing as Expense).id}`, { method: "PATCH", body });
@@ -132,23 +145,21 @@ function ExpenseForm({ editing, onClose, onSaved }: { editing: Expense | "new" |
     hint.source === "user_rule" ? "From your earlier correction" : hint.source === "rules" ? "Keyword match" : "No match; please choose");
 
   return (
-    <Modal open={!!editing} onClose={onClose} title={isNew ? "Add expense" : "Edit expense"}>
-      <form onSubmit={submit} className="form-grid">
-        <div><label htmlFor="d">Date</label><input id="d" type="date" required value={form.date} onChange={(e) => up("date", e.target.value)} /></div>
-        <div><label htmlFor="a">Amount</label><input id="a" inputMode="decimal" required pattern="\d+(\.\d{1,2})?" title="Positive number, up to 2 decimals" value={form.amount} onChange={(e) => up("amount", e.target.value)} /></div>
-        <div className="full"><label htmlFor="m">Merchant</label><input id="m" required maxLength={120} value={form.merchant} onChange={(e) => up("merchant", e.target.value)} /></div>
-        <div className="full"><label htmlFor="n">Note (optional)</label><input id="n" maxLength={300} value={form.description} onChange={(e) => up("description", e.target.value)} /></div>
-        <div><label htmlFor="p">Payment method</label><select id="p" value={form.payment_method} onChange={(e) => up("payment_method", e.target.value)}>
-          {meta?.payment_methods.map((p) => <option key={p} value={p}>{p.replace("_", " ")}</option>)}</select></div>
-        <div><label htmlFor="c">Category</label><select id="c" value={form.category} onChange={(e) => { up("category", e.target.value); setHint(null); }}>
-          <option value="">{isNew ? "Choose automatically" : "Keep current"}</option>{meta?.categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}</select></div>
-        <div className="full" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-          <button type="button" onClick={suggest}>Suggest category</button>
-          {hint && <span className={`tag ${hint.source === "llm" ? "ai" : hint.source === "fallback" ? "warn" : "plain"}`}>{srcLabel}</span>}
-        </div>
-        {err && <p className="error full" role="alert">{err}</p>}
-        <div className="dialog-actions full"><button type="button" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? "Saving…" : "Save expense"}</button></div>
-      </form>
-    </Modal>
+    <form onSubmit={submit} className="form-grid">
+      <div><label htmlFor="d">Date</label><input id="d" type="date" required value={form.date} onChange={(e) => up("date", e.target.value)} /></div>
+      <div><label htmlFor="a">Amount</label><input id="a" inputMode="decimal" required pattern="\d+(\.\d{1,2})?" title="Positive number, up to 2 decimals" value={form.amount} onChange={(e) => up("amount", e.target.value)} /></div>
+      <div className="full"><label htmlFor="m">Merchant</label><input id="m" required maxLength={120} value={form.merchant} onChange={(e) => up("merchant", e.target.value)} /></div>
+      <div className="full"><label htmlFor="n">Note (optional)</label><input id="n" maxLength={300} value={form.description} onChange={(e) => up("description", e.target.value)} /></div>
+      <div><label htmlFor="p">Payment method</label><select id="p" value={form.payment_method} onChange={(e) => up("payment_method", e.target.value)}>
+        {meta?.payment_methods.map((p) => <option key={p} value={p}>{p.replace("_", " ")}</option>)}</select></div>
+      <div><label htmlFor="c">Category</label><select id="c" value={form.category} onChange={(e) => { up("category", e.target.value); setHint(null); }}>
+        <option value="">{isNew ? "Choose automatically" : "Keep current"}</option>{meta?.categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}</select></div>
+      <div className="full" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        <button type="button" onClick={suggest}>Suggest category</button>
+        {hint && <span className={`tag ${hint.source === "llm" ? "ai" : hint.source === "fallback" ? "warn" : "plain"}`}>{srcLabel}</span>}
+      </div>
+      {err && <p className="error full" role="alert">{err}</p>}
+      <div className="dialog-actions full"><button type="button" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? "Saving…" : "Save expense"}</button></div>
+    </form>
   );
 }

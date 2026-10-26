@@ -13,7 +13,7 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-function errorMessage(body: any, status: number): string {
+export function errorMessage(body: any, status: number): string {
   const d = body?.detail;
   if (typeof d === "string") return d;
   if (Array.isArray(d) && d.length) {
