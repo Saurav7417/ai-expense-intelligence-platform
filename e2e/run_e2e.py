@@ -32,6 +32,13 @@ def check(name):
             fn(); results.append((name, True, f"{time.time() - t:.1f}s")); print(f"PASS  {name}")
         except Exception as e:  # noqa: BLE001
             results.append((name, False, str(e).splitlines()[0][:200])); print(f"FAIL  {name}: {str(e).splitlines()[0][:200]}")
+            try:  # keep evidence: a screenshot and the visible text at the moment of failure
+                out = Path(__file__).parent / "failures"; out.mkdir(exist_ok=True)
+                slug = "".join(c if c.isalnum() else "_" for c in name)[:50]
+                page.screenshot(path=str(out / f"{slug}.png"), full_page=True)
+                print("      url:", page.url, "| visible text:", " / ".join(page.inner_text("main, .auth").split("\n")[:12])[:400])
+            except Exception:  # noqa: BLE001
+                pass
         return fn
     return deco
 
@@ -197,7 +204,9 @@ with sync_playwright() as p:
     @check("tenant isolation in the browser: demo user cannot see this user's data")
     def _():
         page.click("text=Sign out"); page.click("text=Open the demo account"); expect(page.locator(".banner")).to_contain_text("Demo account")
-        page.click("nav >> text=Expenses"); page.fill("#q", "Mystery Vendor"); expect(page.get_by_text("No expenses match")).to_be_visible()
+        page.click("nav >> text=Expenses")
+        expect(page.get_by_role("heading", name="Expenses")).to_be_visible()  # Insights also has #q: wait for the new page first
+        page.fill("#q", "Mystery Vendor"); expect(page.get_by_text("No expenses match")).to_be_visible()
 
     @check("no browser console errors during the whole run (expected 503/401 network logs excluded)")
     def _():
