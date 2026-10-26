@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, ApiError, Expense, ExpensePage } from "../api";
 import { useApp } from "../ctx";
@@ -15,6 +15,7 @@ export default function Expenses() {
   const [f, setF] = useState({ q: "", category: "", payment_method: "", date_from: "", date_to: "", sort: "date_desc" });
   const review = sp.get("review") === "1";
   const [data, setData] = useState<ExpensePage | null>(null); const [err, setErr] = useState("");
+  const seq = useRef(0);
   const [editing, setEditing] = useState<Expense | "new" | null>(null);
   const [deleting, setDeleting] = useState<Expense | null>(null);
 
@@ -23,7 +24,10 @@ export default function Expenses() {
     (["q", "category", "payment_method", "date_from", "date_to"] as const).forEach((k) => f[k] && p.set(k, f[k]));
     if (review) p.set("needs_review", "true");
     setErr("");
-    api<ExpensePage>(`/api/expenses?${p}`).then(setData).catch((e) => setErr(e.message));
+    const id = ++seq.current;  // only the newest request may update the screen (responses can arrive out of order)
+    api<ExpensePage>(`/api/expenses?${p}`)
+      .then((r) => { if (id === seq.current) setData(r); })
+      .catch((e) => { if (id === seq.current) setErr(e.message); });
   }, [page, f, review]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load]);
   const set = (k: string, v: string) => { setF({ ...f, [k]: v }); setPage(1); };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, Dashboard as D } from "../api";
 import { useApp } from "../ctx";
@@ -8,9 +8,13 @@ export default function Dashboard() {
   const { money } = useApp();
   const [d, setD] = useState<D | null>(null); const [err, setErr] = useState("");
   const [month, setMonth] = useState("");
+  const seq = useRef(0);
   const load = useCallback(() => {
     setErr("");
-    api<D>(`/api/dashboard${month ? `?month=${month}` : ""}`).then(setD).catch((e) => setErr(e.message));
+    const id = ++seq.current;  // ignore stale responses when the month is changed quickly
+    api<D>(`/api/dashboard${month ? `?month=${month}` : ""}`)
+      .then((r) => { if (id === seq.current) setD(r); })
+      .catch((e) => { if (id === seq.current) setErr(e.message); });
   }, [month]);
   useEffect(load, [load]);
 
