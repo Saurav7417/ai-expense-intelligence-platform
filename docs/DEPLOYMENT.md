@@ -1,6 +1,6 @@
 # Deployment
 
-**Status: not tested.** Docker was not available where this project was built, so `docker compose` and hosted deployments have not been run. The files are straightforward, but expect to fix small things on first use.
+**Status:** `docker-compose.yml` passes `docker compose config`, and the same steps the images perform (clean `pip install`, `alembic upgrade head` then uvicorn as a non-root user with `ENV=production`, nginx serving the built SPA with the repo's `nginx.conf`) were run and exercised by a 21-check browser suite. The **images themselves have not been built** (Docker Hub was unreachable from the build environment), and no hosted deployment has been tried. Expect to fix small things on first `docker compose up --build`.
 
 ## Option A: docker compose (single machine)
 

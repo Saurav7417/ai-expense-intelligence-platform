@@ -65,9 +65,11 @@ backend/app/
     csv_import.py     pure parsing/validation
     categorization/   taxonomy.py  rules.py (baseline)  categorizer.py (pipeline)
     analytics/        periods.py  plan.py  operations.py  planner.py  explain.py
-backend/alembic/      migrations          backend/tests/   163 tests
+backend/alembic/      migrations          backend/tests/   167 tests
+backend/scripts/      smoke_llm.py (real-provider check), export_openapi.py
+e2e/                  stub LLM server + Playwright suite (run_local.sh)
 backend/evals/        dataset.csv (139 rows), run_eval.py, results/
-frontend/src/         pages/, api.ts (typed client), ctx.tsx, ui.tsx, styles.css
+frontend/src/         pages/, api.ts (typed client), ctx.tsx, ui.tsx, styles.css, test/ (Vitest)
 docs/                 ARCHITECTURE, API, DEPLOYMENT, INTERVIEW, WALKTHROUGH, screenshots
 sample_data/          sample_import.csv
 ```
@@ -92,7 +94,7 @@ uvicorn app.main:app --reload --port 8000
 cd frontend && npm install && npm run dev      # http://localhost:5173 (proxies /api to :8000)
 ```
 
-`make setup | test | eval | seed | api | web` wrap the same commands.
+`make setup | test | test-web | e2e | smoke-llm | eval | eval-llm | seed | api | web` wrap the same commands.
 
 ### Enabling the LLM
 
@@ -129,9 +131,9 @@ python -m pytest -q                                   # in-memory SQLite, ~3 s
 TEST_DATABASE_URL=postgresql+psycopg://user:pw@localhost/expense_test python -m pytest -q   # real PostgreSQL
 ```
 
-163 tests cover: auth and token handling; CRUD, filters, search wildcard escaping; **cross-user isolation on every resource** (including a manipulated model trying to smuggle a `user_id` into a plan); analytics math against hand-computed values (year boundaries, leap February, empty periods, float drift); the LLM client's real code path via a mocked HTTP transport (retries, backoff bounds, 4xx not retried, timeouts, bad JSON); categorizer behaviour on invalid categories, out-of-range confidence, missing ids, provider outage, and injection text; planner rejection of unsupported/dangerous questions; the number-grounding guard; CSV parsing and import duplicate handling.
+167 tests cover: auth and token handling; CRUD, filters, search wildcard escaping; **cross-user isolation on every resource** (including a manipulated model trying to smuggle a `user_id` into a plan); analytics math against hand-computed values (year boundaries, leap February, empty periods, float drift); the LLM client's real code path via a mocked HTTP transport (retries, backoff bounds, 4xx not retried, timeouts, bad JSON); categorizer behaviour on invalid categories, out-of-range confidence, missing ids, provider outage, and injection text; planner rejection of unsupported/dangerous questions; the number-grounding guard; CSV parsing and import duplicate handling.
 
-The test double `FakeLLM` replaces only the provider boundary, to script specific model behaviours. It is never used by the running app.
+Frontend: `cd frontend && npm test`. The test double `FakeLLM` replaces only the provider boundary, to script specific model behaviours. It is never used by the running app.
 
 ## AI evaluation
 
@@ -163,17 +165,41 @@ Per-category precision/recall/F1 and every misclassified row are in `evals/resul
 - The dataset and the keyword list were both written by the project author, so 88.5% is an optimistic sanity check, not real-world accuracy. The rules were not tuned after seeing the results.
 - The baseline's weak spot is exactly what you would expect: unfamiliar local merchants fall through to "other" (19 rows). That is the gap an LLM is meant to close.
 - 100% on adversarial rows is trivially true for a keyword matcher, which cannot follow instructions. It says nothing about the LLM.
-- **The LLM pipeline has not been evaluated.** No API key was available while building this, so there are no LLM accuracy or calibration numbers. Run `--mode pipeline` with your own key to get them; the report will also include model-reported confidence versus measured accuracy by bin, which is the only valid way to claim anything about calibration.
+- **The LLM pipeline has not been evaluated.** No API key was available while building this, so there are no LLM accuracy or calibration numbers. Run `--mode pipeline` with your own key to get them (the harness itself was verified end to end against the stub); the report will also include model-reported confidence versus measured accuracy by bin, which is the only valid way to claim anything about calibration.
 
 ## What was and was not verified
 
 | Verified by running it | Not verified |
 |---|---|
-| 163 backend tests pass on SQLite and on PostgreSQL 16 | Any call to a real LLM provider (the client is tested against a mocked HTTP transport only) |
-| Alembic upgrade → downgrade → upgrade on PostgreSQL 16 | LLM pipeline accuracy (see above) |
-| Live API over HTTP with seeded data | `docker compose up` (Docker was unavailable here) and any hosted deployment |
-| Frontend typechecks and builds; screenshots taken with headless Chromium, no console errors | Frontend unit tests (none written); commit/delete flows in a browser |
-| Baseline evaluation run and recorded | Default model names in `llm_client.py`; set `LLM_MODEL` yourself |
+| **167 backend tests** pass on SQLite and on PostgreSQL 16 | **Any call to a real LLM provider.** No API key was available. Run `make smoke-llm` with your key (below) |
+| **24 frontend unit tests** (Vitest), mutation-checked so they fail when the guarded behaviour breaks | **LLM accuracy and calibration.** Run `make eval-llm` with your key |
+| **21 browser end-to-end checks** (Playwright) pass three runs in a row from a clean git checkout, with `ENV=production`, rate limiting on, a non-root user, the repo's real `nginx.conf`, and a stub LLM server | **Building the Docker images.** Docker Hub is unreachable from the build sandbox, so `docker build` could not pull base images |
+| Container-equivalent run: clean `pip install -r requirements.txt`, the Dockerfile's exact start command on an empty database, SPA served by nginx with `/api` proxying | A hosted deployment |
+| `docker compose config` validates `docker-compose.yml` (Compose 2.40) and its required-variable guard works | Default model names in `llm_client.py` (set `LLM_MODEL` yourself) |
+| Alembic upgrade, downgrade, upgrade on PostgreSQL 16 | |
+| Baseline evaluation run and recorded; `--mode pipeline` verified to run end to end against the stub (results discarded) | |
+
+**About the stub.** `e2e/fake_openai_server.py` imitates an OpenAI-compatible endpoint with keyword logic. It is not a language model. It proves the wiring (config, HTTP client, retries, validation, fallbacks, UI) and lets the suite simulate outages and malformed output. It says nothing about how well a real model categorizes or plans.
+
+### Verify the real LLM yourself (two commands)
+
+```bash
+cd backend
+# with LLM_PROVIDER, LLM_API_KEY and LLM_MODEL set in backend/.env
+python -m scripts.smoke_llm            # ~6 real calls through the production prompts; checks format compliance, injection row, refusals, number guard
+python -m evals.run_eval --mode pipeline   # full accuracy, per-category F1, and model-confidence vs measured accuracy
+```
+
+`smoke_llm` exits non-zero if the provider errors, the model's output never validates, or a question that should be refused is answered.
+
+### Run the browser end-to-end suite
+
+```bash
+pip install playwright && playwright install chromium
+E2E_DATABASE_URL=postgresql+psycopg://user:pw@localhost:5432/expense_e2e bash e2e/run_local.sh   # use a throwaway database
+```
+
+On a failed check it saves a screenshot to `e2e/failures/` and prints the page text.
 
 ## Limitations
 
@@ -181,7 +207,7 @@ See [`docs/INTERVIEW.md`](docs/INTERVIEW.md#known-limitations) for the full list
 
 ## Deployment
 
-Practical configuration is included (`docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `.env.example`). Steps and caveats: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+Practical configuration is included (`docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `.env.example`); the compose file is validated and the container contents were exercised outside Docker, but the images themselves were not built here. Steps and caveats: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## Design decisions and interview prep
 
