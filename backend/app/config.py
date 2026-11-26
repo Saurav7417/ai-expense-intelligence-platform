@@ -2,6 +2,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 INSECURE_DEFAULT_SECRET = "change-me-in-production"
@@ -34,6 +35,18 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     bcrypt_rounds: int = 12
     demo_password: str = "demo-password-123"
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _normalize_postgres_driver(cls, v: str) -> str:
+        # Managed Postgres providers (Render, Railway, etc.) supply postgres:// or postgresql://.
+        # SQLAlchemy defaults those to psycopg2, whereas this app installs psycopg v3.
+        if isinstance(v, str):
+            if v.startswith("postgres://"):
+                return "postgresql+psycopg://" + v[len("postgres://"):]
+            if v.startswith("postgresql://"):
+                return "postgresql+psycopg://" + v[len("postgresql://"):]
+        return v
 
     def validate_for_production(self) -> None:
         weak = (self.secret_key == INSECURE_DEFAULT_SECRET or len(self.secret_key) < 32

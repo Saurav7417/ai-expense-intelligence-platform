@@ -1,0 +1,34 @@
+databases:
+  - name: expense-db
+    databaseName: expense_db
+    user: expense
+    plan: free
+
+services:
+  - type: web
+    name: ledgerlight-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: expense-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CURRENCY
+        value: INR
+      - key: LLM_PROVIDER
+        value: openai
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        value: gpt-4o-mini
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
